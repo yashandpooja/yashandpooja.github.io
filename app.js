@@ -9,6 +9,8 @@
   const LOAD_TIMEOUT = 25000; // never leave the guest stuck on a dead network
 
   // Cream pages look wrong if the band colour is averaged from leaves, so pin it.
+  // how each page arrives, by target scene index (going back uses the same style in reverse)
+  const TRANSITION = { 1: 'zoom', 2: 'slide', 3: 'dark', 4: 'rise', 5: 'veil', 6: 'zoom' };
   const TEXT_SCALE = { family: .86 };
   const EDGE_FIX = { family: { top: '#f7f2e7' }, closing: { top: '#f7f2e7' } };
 
@@ -127,13 +129,46 @@
     next.style.opacity = '0';
     scenesEl.appendChild(next);
     await painted();
+    const type = reduced ? 'fade' : (TRANSITION[to] || 'fade');
+    const D = reduced ? 1 : ({ rise: 1500, slide: 1400, zoom: 1600, dark: 1700, veil: 1900, fade: 1200 })[type];
+    const soft = 'cubic-bezier(.3,.6,.2,1)', glide = 'cubic-bezier(.65,0,.25,1)';
+    const run = (el, frames, opt) => el.animate(frames, Object.assign({ duration: D, easing: soft }, opt)).finished;
+    const anims = []; let veil = null, inAt = 0;
+    const mkVeil = (css) => { veil = document.createElement('div'); veil.className = 'veil'; veil.style.cssText = css; frame.appendChild(veil); return veil; };
+    const edge = SCENES[to].edge;
+    if (type === 'rise') {            // new page glides up over the old one, old drifts away slowly
+      anims.push(run(next, { transform: [`translateY(${dir * 100}%)`, 'none'] }, { easing: glide }));
+      if (old) anims.push(run(old, { transform: ['none', `translateY(${-dir * 14}%)`], opacity: [1, .55] }, { fill: 'forwards', easing: glide }));
+      inAt = D * .55;
+    } else if (type === 'slide') {    // horizontal page turn
+      anims.push(run(next, { transform: [`translateX(${dir * 100}%)`, 'none'] }, { easing: glide }));
+      if (old) anims.push(run(old, { transform: ['none', `translateX(${-dir * 30}%)`], opacity: [1, .5] }, { fill: 'forwards', easing: glide }));
+      inAt = D * .5;
+    } else if (type === 'zoom') {     // gently fly through the old page into the new one
+      anims.push(run(next, { opacity: [0, 0, 1], transform: ['scale(.92)', 'scale(.92)', 'none'] }, { offset: undefined }));
+      if (old) anims.push(run(old, { opacity: [1, 0], transform: ['none', 'scale(1.14)'] }, { fill: 'forwards' }));
+      inAt = D * .45;
+    } else if (type === 'dark') {     // dips through the night colour, like house lights going down
+      mkVeil('background:#0b1630');
+      anims.push(run(veil, { opacity: [0, 1, 1, 0], offset: [0, .38, .55, 1] }, { easing: 'linear' }));
+      anims.push(run(next, { opacity: [0, 0, 1, 1], offset: [0, .45, .55, 1] }, { easing: 'linear' }));
+      if (old) anims.push(run(old, { opacity: [1, 1, 0, 0], offset: [0, .4, .5, 1] }, { fill: 'forwards', easing: 'linear' }));
+      inAt = D * .55;
+    } else if (type === 'veil') {     // a soft band of colour sweeps across and carries the page change
+      const c = edge.top;
+      mkVeil(`left:0;width:220%;background:linear-gradient(90deg,transparent,${c} 32%,${c} 68%,transparent)`);
+      anims.push(run(veil, { transform: ['translateX(-100%)', 'translateX(55%)'] }, { easing: 'cubic-bezier(.45,0,.35,1)' }));
+      anims.push(run(next, { opacity: [0, 0, 1, 1], offset: [0, .46, .54, 1] }, { easing: 'linear' }));
+      if (old) anims.push(run(old, { opacity: [1, 1, 0, 0], offset: [0, .44, .52, 1] }, { fill: 'forwards', easing: 'linear' }));
+      inAt = D * .5;
+    } else {
+      anims.push(run(next, { opacity: [0, 1], transform: [`translateY(${dir * 22}px)`, 'none'] }));
+      if (old) anims.push(run(old, { opacity: [1, 0] }, { fill: 'forwards' }));
+    }
     next.style.opacity = '';
-    next.classList.add('in');
-    const D = reduced ? 1 : 1100;
-    const anims = [next.animate({ opacity: [0, 1], transform: [`translateY(${dir * 22}px)`, 'none'] },
-      { duration: D, easing: 'cubic-bezier(.3,.6,.2,1)' }).finished];
-    if (old) anims.push(old.animate({ opacity: [1, 0] }, { duration: D, fill: 'forwards' }).finished);
-    await Promise.race([Promise.all(anims).catch(() => {}), new Promise(r => setTimeout(r, D + 500))]);
+    setTimeout(() => next.classList.add('in'), inAt); // characters and text enter once the page is mostly there
+    await Promise.race([Promise.all(anims).catch(() => {}), new Promise(r => setTimeout(r, D + 600))]);
+    if (veil) veil.remove();
     if (old) old.remove();
     current = next; idx = to;
     trim([idx, idx + 1]);

@@ -60,7 +60,7 @@
     el.style.left = pct(v.x, 1350); el.style.top = pct(v.y, 2400); el.style.width = pct(v.w, 1350);
   };
   const mk = (src, cls) => {
-    const i = new Image(); i.decoding = 'async'; i.alt = ''; if (cls) i.className = cls; i.src = src; return i;
+    const i = new Image(); i.decoding = 'async'; i.alt = ''; if (cls) i.className = cls; i.src = src + '?v=' + VER; return i;
   };
   const decode = i => (i.decode ? i.decode() : new Promise(r => { i.onload = r; })).catch(() => {});
   // two animation frames: the browser has really painted what we just attached
@@ -228,6 +228,7 @@
     else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(idx - 1); }
   });
   openBtn.addEventListener('click', openGate);
+  gate.addEventListener('click', openGate); // tap anywhere on the gate, not just the button
   backBtn.addEventListener('click', () => go(idx - 1));
   replayBtn.addEventListener('click', () => go(0));
 
@@ -263,7 +264,7 @@
     const gbg = document.createElement('div'); gbg.className = 'gbg'; gbg.id = 'gbg';
     gate.insertBefore(gbg, gate.firstChild);
     const els = Object.keys(gi).map(id => {
-      const el = $(id); el.src = `${IMG}${gsrc[id]}.webp`; place2(el, GATE[gi[id]]); return el;
+      const el = $(id); el.src = `${IMG}${gsrc[id]}.webp?v=${VER}`; place2(el, GATE[gi[id]]); return el;
     });
     const coverP = prepare(0); // starts downloading alongside the gate
     await withTimeout(Promise.all(els.map(decode)));
@@ -272,7 +273,7 @@
     loading.classList.add('off'); setTimeout(() => loading.remove(), 500);
     current = await coverP;
     scenesEl.appendChild(current);
-    openBtn.textContent = 'Tap to open'; openBtn.disabled = false;
+    openBtn.textContent = 'Tap anywhere to open'; openBtn.disabled = false;
   }
   boot();
 })();

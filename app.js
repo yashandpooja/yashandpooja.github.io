@@ -35,6 +35,29 @@
     wedding: [['#d1304a', '#ef7b8c', '#f8c7a8'], 10, 'fall', 10],
     closing: [['#f2a0b6', '#9fb872', '#f7c58f'], 8, 'fall', 9]
   };
+
+  // Extra scenery drawn with CSS/SVG only (no images, so it adds almost no weight).
+  const mk2 = (cls, css, html) => { const e = document.createElement('i'); e.className = cls; e.style.cssText = css; if (html) e.innerHTML = html; return e; };
+  const R = (a, b) => a + Math.random() * (b - a);
+  const bird = (top, dur, delay, w) => mk2('bird', `top:${top}%;width:${w}px;animation-duration:${dur}s;animation-delay:${delay}s`,
+    '<svg viewBox="0 0 24 10"><path d="M1 8Q6 1 12 6Q18 1 23 8"/></svg>');
+  const fly = (left, top, col, dur, delay) => mk2('bf', `left:${left}%;top:${top}%;--c:${col};animation-duration:${dur}s;animation-delay:${delay}s`,
+    '<svg viewBox="0 0 20 16"><g class="wg"><ellipse cx="6" cy="6" rx="6" ry="5"/><ellipse cx="14" cy="6" rx="6" ry="5"/><ellipse cx="7" cy="12" rx="4" ry="3.5"/><ellipse cx="13" cy="12" rx="4" ry="3.5"/></g></svg>');
+  const glow = (left, top, size, col, dur, delay) => mk2('gl', `left:${left}%;top:${top}%;width:${size}%;--c:${col};animation-duration:${dur}s;animation-delay:${delay}s`);
+  const beam = (left, a1, a2, dur, delay) => mk2('bm', `left:${left}%;--a1:${a1}deg;--a2:${a2}deg;animation-duration:${dur}s;animation-delay:${delay}s`);
+  const lantern = n => Array.from({ length: n }, (_, i) => { const d = R(18, 28);
+    return mk2('ln', `left:${R(6, 90)}%;--dx:${R(-30, 30).toFixed(0)}px;animation-duration:${d}s;animation-delay:${-R(0, d)}s`); });
+  const EXTRA = {
+    cover: () => [glow(50, -6, 70, 'rgba(255,236,170,.9)', 8, 0), bird(9, 30, -4, 26), bird(16, 38, -17, 20), bird(5, 44, -28, 16)],
+    family: () => [glow(8, 0, 22, 'rgba(255,200,120,.8)', 5, 0), glow(40, 0, 22, 'rgba(255,200,120,.8)', 6, -2), glow(70, 0, 24, 'rgba(255,190,120,.8)', 7, -4),
+      fly(20, 62, '#f2a0b6', 17, -3), fly(68, 70, '#f7c58f', 21, -9)],
+    mayra: () => [glow(10, 58, 80, 'rgba(255,170,60,.7)', 8, 0), fly(72, 30, '#ffb347', 19, -5)],
+    sangeet: () => [beam(-6, -18, -6, 10, 0), beam(60, 18, 6, 12, -4), glow(25, 62, 60, 'rgba(150,180,255,.7)', 9, 0)],
+    carnival: () => [glow(-10, 55, 70, 'rgba(255,120,170,.6)', 7, 0), glow(45, 66, 70, 'rgba(255,214,90,.6)', 9, -3), fly(15, 40, '#ff6fa5', 16, -2)],
+    wedding: () => [glow(15, 38, 70, 'rgba(255,190,110,.7)', 8, 0), ...lantern(6)],
+    closing: () => [fly(18, 55, '#f2a0b6', 18, -2), fly(72, 62, '#f7c58f', 22, -8), glow(40, 0, 60, 'rgba(255,240,200,.8)', 8, 0)]
+  };
+
   function drift(key) {
     const [cols, n, kind, size] = FX[key];
     const box = document.createElement('div'); box.className = 'fx';
@@ -52,6 +75,7 @@
       }
       box.appendChild(el);
     }
+    if (EXTRA[key]) EXTRA[key]().forEach(e => box.appendChild(e));
     return box;
   }
 
@@ -198,16 +222,26 @@
 
   // ---- input: tap or swipe ----------------------------------------------------
   let down = null;
-  const burst = (x, y) => {
-    if (reduced) return;
-    const r = frame.getBoundingClientRect();
-    for (let n = 0; n < 7; n++) {
-      const d = document.createElement('i'); d.className = 'spark';
-      d.style.left = (x - r.left) + 'px'; d.style.top = (y - r.top) + 'px';
+  // Tap effect: a ripple ring plus petals and stars in the current scene's colours.
+  const burst = (x, y, big) => {
+    if (reduced || frame.querySelectorAll('.spark,.ring').length > 70) return;
+    const r = frame.getBoundingClientRect(), px = x - r.left, py = y - r.top;
+    const cols = (FX[SCENES[idx] && SCENES[idx].k] || FX.cover)[0].concat(['#ffd166', '#ffffff']);
+    const ring = document.createElement('i'); ring.className = 'ring';
+    ring.style.cssText = `left:${px}px;top:${py}px;--c:${cols[0]}`; frame.appendChild(ring);
+    ring.animate({ transform: ['scale(.2)', `scale(${big ? 6 : 4})`], opacity: [.9, 0] }, { duration: big ? 1100 : 800, easing: 'cubic-bezier(.2,.7,.3,1)' })
+      .finished.then(() => ring.remove(), () => ring.remove());
+    const n = big ? 26 : 16;
+    for (let k = 0; k < n; k++) {
+      const d = document.createElement('i'), a = R(0, Math.PI * 2), dist = R(40, big ? 200 : 130), fall = R(50, 130), s = R(7, 14);
+      d.className = 'spark' + (k % 3 === 0 ? ' star' : '');
+      d.style.cssText = `left:${px}px;top:${py}px;--s:${s.toFixed(1)}px;--c:${cols[k % cols.length]}`;
       frame.appendChild(d);
-      const a = Math.PI * 2 * n / 7, k = 26 + Math.random() * 18;
-      d.animate({ transform: ['translate(0,0) scale(1)', `translate(${Math.cos(a) * k}px,${Math.sin(a) * k}px) scale(0)`], opacity: [1, 0] },
-        { duration: 650, easing: 'ease-out' }).finished.then(() => d.remove(), () => d.remove());
+      const dx = Math.cos(a) * dist, dy = Math.sin(a) * dist;
+      d.animate({
+        transform: ['translate(0,0) rotate(0deg) scale(.3)', `translate(${dx * .7}px,${dy * .7 - 14}px) rotate(${R(60, 200)}deg) scale(1)`, `translate(${dx}px,${dy + fall}px) rotate(${R(220, 480)}deg) scale(.55)`],
+        opacity: [1, 1, 0], offset: [0, .35, 1]
+      }, { duration: R(1000, 1600), easing: 'cubic-bezier(.2,.6,.4,1)' }).finished.then(() => d.remove(), () => d.remove());
     }
   };
   frame.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
@@ -220,7 +254,7 @@
     if (!started) return; // the gate opens only from its own button
     const ax = Math.abs(dx), ay = Math.abs(dy);
     if (Math.max(ax, ay) > 40) { go(idx + ((ay > ax ? dy : dx) < 0 ? 1 : -1)); return; }
-    if (ax < 12 && ay < 12 && dt < 700) { burst(e.clientX, e.clientY); go(idx + 1); }
+    if (ax < 12 && ay < 12 && dt < 700) { burst(e.clientX, e.clientY, false); go(idx + 1); }
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !started) openGate();
@@ -228,7 +262,7 @@
     else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); go(idx - 1); }
   });
   openBtn.addEventListener('click', openGate);
-  gate.addEventListener('click', openGate); // tap anywhere on the gate, not just the button
+  gate.addEventListener('click', e => { if (!started && !openBtn.disabled) burst(e.clientX, e.clientY, true); openGate(); }); // tap anywhere on the gate
   backBtn.addEventListener('click', () => go(idx - 1));
   replayBtn.addEventListener('click', () => go(0));
 

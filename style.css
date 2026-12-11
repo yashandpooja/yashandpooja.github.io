@@ -1,0 +1,117 @@
+/* Phone-first. Every layer is positioned in % of one 9:16 art box, and the box is
+   scaled with a single factor, so nothing is ever stretched. Only transform and
+   opacity are animated: no filters, blurs or blend modes. */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#1b1916;
+  -webkit-text-size-adjust:100%;font-family:Georgia,"Times New Roman",serif}
+body{position:fixed;inset:0;width:100%}
+
+.frame{position:absolute;left:50%;top:0;transform:translateX(-50%);
+  height:100vh;height:100dvh;width:100vw;
+  overflow:hidden;background:#f6f0e4;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none}
+
+.art{position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+  /* fills the full screen height; crops only decorative side margins (text sits inside x 170..1180 of 1350) */
+  width:min(140%,max(100%,calc(100vh*9/16)));width:min(140%,max(100%,calc(100dvh*9/16)));aspect-ratio:9/16;contain:layout paint}
+@media (min-aspect-ratio:5/8){.frame{width:calc(100vh*9/16);width:calc(100dvh*9/16)}}
+.art img{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none}
+.art img.base{left:0;top:0;width:100%;height:100%}
+
+.scenes,.gate{position:absolute;inset:0}
+.scene{position:absolute;inset:0}
+.scene::before,.scene::after{content:"";position:absolute;left:0;right:0;pointer-events:none}
+.scene .art::before,.scene .art::after{content:"";position:absolute;left:0;right:0;height:3%;z-index:2;pointer-events:none}
+.scene .art::before{top:0;background:linear-gradient(var(--top),transparent)}
+.scene .art::after{bottom:0;background:linear-gradient(transparent,var(--bot))}
+.scene .t{opacity:0}
+.scene.in .t{animation:rise 1.7s .3s cubic-bezier(.2,.7,.2,1) both}
+.scene .l{will-change:transform}
+.w{position:absolute;opacity:0}
+.art .w img{position:static;width:100%;height:auto}
+.scene.in .w{animation:var(--in,inF) 2.6s var(--d,0s) cubic-bezier(.2,.7,.2,1) both}
+.w.eL{--in:inL}.w.eR{--in:inR}.w.eT{--in:inT}.w.eB{--in:inB}.w.eF{--in:inF}
+@keyframes inL{from{opacity:0;transform:translateX(-14%)}to{opacity:1;transform:none}}
+@keyframes inR{from{opacity:0;transform:translateX(14%)}to{opacity:1;transform:none}}
+@keyframes inT{from{opacity:0;transform:translateY(-5%)}to{opacity:1;transform:none}}
+@keyframes inB{from{opacity:0;transform:translateY(9%)}to{opacity:1;transform:none}}
+@keyframes inF{from{opacity:0}to{opacity:1}}
+.l.sway{transform-origin:50% 0;animation:sway 13s ease-in-out infinite alternate}
+.l.sway2{transform-origin:50% 0;animation:sway 16s -6s ease-in-out infinite alternate}
+.l.swayb{transform-origin:50% 100%;animation:swayb 10s ease-in-out infinite alternate}
+.l.swayb2{transform-origin:50% 100%;animation:swayb 12s -5s ease-in-out infinite alternate}
+.l.bob{transform-origin:50% 100%;animation:bob 8s ease-in-out infinite alternate}
+.l.breathe{transform-origin:50% 100%;animation:breathe 8s ease-in-out infinite alternate}
+.l.breathe2{transform-origin:50% 100%;animation:breathe 9s -3s ease-in-out infinite alternate}
+.l.breathe3{transform-origin:50% 100%;animation:breathe 10s -5s ease-in-out infinite alternate}
+.l.flicker{transform-origin:50% 100%;animation:flicker 3.2s ease-in-out infinite alternate}
+.l.flicker2{transform-origin:50% 100%;animation:flicker 3.9s -1.3s ease-in-out infinite alternate}
+.l.flicker3{transform-origin:50% 100%;animation:flicker 4.4s -2.1s ease-in-out infinite alternate}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes sway{from{transform:rotate(-.45deg)}to{transform:rotate(.45deg)}}
+@keyframes swayb{from{transform:rotate(-.9deg)}to{transform:rotate(.9deg)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-.6%)}}
+@keyframes breathe{from{transform:scaleY(1)}to{transform:scaleY(1.007)}}
+@keyframes flicker{from{opacity:.72;transform:scale(1)}to{opacity:1;transform:scale(1.04)}}
+
+/* ambient drift: tiny dots/petals, transform + opacity only */
+.fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.p{position:absolute;top:-6%;height:112%;animation:fall linear infinite;will-change:transform}
+.p::before{content:"";position:absolute;left:0;top:0;width:var(--s);height:var(--s);background:var(--c);border-radius:80% 0 80% 0;
+  animation:spin 6s ease-in-out infinite alternate;animation-delay:inherit}
+.p.dot::before{border-radius:50%}
+.p.star::before{border-radius:0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.tw{position:absolute;width:var(--s);height:var(--s);background:var(--c);opacity:0;
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:twinkle ease-in-out infinite;will-change:opacity}
+@keyframes fall{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--dx),100%,0)}}
+@keyframes spin{from{transform:rotate(-40deg) scaleX(1)}to{transform:rotate(50deg) scaleX(.55)}}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.5)}50%{opacity:.95;transform:scale(1)}}
+
+/* gate */
+.gate{z-index:20}
+.gbg{position:absolute;inset:0;background:#dfe3d2}
+.gate .doors{perspective:1400px;-webkit-perspective:1400px}
+.gate .doors,.gate .gframe,.gate .seal{position:absolute}
+.gate .gframe{left:0;top:0;width:100%;height:100%;z-index:3}
+.gate .doors{inset:0;z-index:1}
+.gate .door{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.gate .door.l{transform-origin:0 50%}
+.gate .door.r{transform-origin:100% 50%}
+.gate .seal{z-index:4}
+.open{position:absolute;left:50%;bottom:calc(5% + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;
+  font:600 .8rem/1 Georgia,serif;letter-spacing:.14em;text-transform:uppercase;color:#4a3a2a;
+  padding:.95rem 1.5rem;border:1px solid rgba(74,58,42,.35);border-radius:999px;background:rgba(246,240,228,.92);
+  touch-action:manipulation;cursor:pointer;white-space:nowrap}
+.open:disabled{opacity:.7;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.loading{position:absolute;inset:0;display:grid;place-items:center;z-index:50;background:#f6f0e4;color:#6b5844;
+  font-size:.95rem;letter-spacing:.08em;transition:opacity .4s}
+.loading.off{opacity:0;pointer-events:none}
+
+/* controls */
+.hint,.dots{position:absolute;left:50%;transform:translateX(-50%);z-index:30}
+.hint{bottom:calc(34px + env(safe-area-inset-bottom));font:600 .68rem/1 Georgia,serif;letter-spacing:.16em;text-transform:uppercase;
+  color:#fff;background:rgba(40,30,22,.55);border:0;border-radius:999px;padding:.6rem 1rem;touch-action:manipulation;
+  animation:pulse 2.4s ease-in-out infinite;pointer-events:none}
+.dots{bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:2px;padding:0 6px;background:rgba(40,30,22,.35);border-radius:999px}
+.dots button{width:22px;height:22px;border:0;background:none;display:grid;place-items:center;touch-action:manipulation;cursor:pointer}
+.dots button::before{content:"";width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}
+.dots button[aria-current]::before{background:#fff;transform:scale(1.35)}
+.spark{position:absolute;width:8px;height:8px;margin:-4px;border-radius:50%;background:#f3c969;z-index:40;pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (prefers-reduced-motion:reduce){
+  .scene.in .w{animation-duration:.01s;animation-delay:0s}
+  .l{animation:none!important}.scene.in .t{animation-duration:.01s}.open:disabled,.hint{animation:none}
+}
+[hidden]{display:none!important}
+
+.ctl{position:absolute;top:calc(12px + env(safe-area-inset-top));z-index:35;width:40px;height:40px;border:0;border-radius:50%;
+  background:rgba(40,30,22,.42);color:#fff;display:grid;place-items:center;touch-action:manipulation;cursor:pointer;transition:opacity .5s}
+.ctl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sound{left:12px}#back{right:12px}
+#back:disabled{opacity:0;pointer-events:none}
+#sound .off{display:none}#sound.muted .on{display:none}#sound.muted .off{display:block}
+.replay{position:absolute;left:50%;bottom:calc(40px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;
+  font:600 .74rem/1 Georgia,serif;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:rgba(40,30,22,.6);
+  border:0;border-radius:999px;padding:.8rem 1.3rem;touch-action:manipulation;cursor:pointer;display:flex;gap:.5rem;align-items:center}

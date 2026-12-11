@@ -180,6 +180,7 @@
   async function openGate() {
     if (started || openBtn.disabled) return;
     started = true; openBtn.disabled = true;
+    startMusic(); // must run inside the tap itself or iPhones refuse to play
     const D = reduced ? 0.01 : 1;
     openBtn.animate({ opacity: [1, 0] }, { duration: 300 * D, fill: 'forwards' });
     $('gateSeal').animate({ opacity: [1, 0] }, { duration: 900 * D, fill: 'forwards' });
@@ -192,7 +193,6 @@
     gate.remove();
     idx = 0; busy = false; syncDots();
     dotsEl.hidden = false; hint.hidden = false; backBtn.hidden = false;
-    startMusic();
     prepare(1);
   }
 
